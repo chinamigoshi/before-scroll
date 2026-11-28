@@ -1,0 +1,174 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0B0D0F">
+<title>BEFORE SCROLL</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#0B0D0F;color:#F5F7F2;
+ font-family:-apple-system,BlinkMacSystemFont,sans-serif;
+ padding:28px 20px;
+}
+main{max-width:430px;margin:auto}
+header{color:#C7FF00;font-weight:900;letter-spacing:2px}
+h1{font-size:32px;line-height:1.4;margin-top:55px}
+p{color:#8A9187;line-height:1.7}
+label{display:block;margin:28px 0 10px}
+select{
+ width:100%;padding:16px;border-radius:12px;
+ background:#191D1B;color:white;border:1px solid #343A32;
+ font-size:16px;
+}
+.buttons{display:flex;gap:10px}
+button{
+ border:0;border-radius:12px;padding:15px;
+ font-size:16px;font-weight:bold;cursor:pointer;
+}
+.choice{flex:1;background:#20251D;color:white}
+.choice.active{background:#C7FF00;color:#0B0D0F}
+.primary{
+ width:100%;margin-top:30px;
+ background:#C7FF00;color:#0B0D0F;
+}
+#timer{font-size:64px;text-align:center;margin:35px 0;color:#C7FF00}
+.panel{
+ background:#151916;border:1px solid #343A32;
+ border-radius:18px;padding:22px;margin-top:25px;
+}
+.hidden{display:none}
+.small{font-size:13px}
+</style>
+</head>
+<body>
+<main>
+<header>■ BEFORE SCROLL</header>
+<p class="small">STOP SCROLLING. START LIVING.</p>
+
+<section id="home">
+<h1>今日の時間を、<br>自分で選ぼう。</h1>
+<p>スマホを開く前に、3秒だけ考えてみよう。</p>
+
+<label>何をするために開く？</label>
+<select id="purpose">
+<option>調べもの</option>
+<option>連絡</option>
+<option>休憩</option>
+<option>勉強</option>
+<option>その他</option>
+</select>
+
+<label>使う時間を選ぼう</label>
+<div class="buttons">
+<button class="choice active" data-min="5">5分</button>
+<button class="choice" data-min="10">10分</button>
+<button class="choice" data-min="15">15分</button>
+</div>
+<button class="primary" id="start">3秒チェックを始める</button>
+</section>
+
+<section id="check" class="panel hidden">
+<h2>本当に今、見たい？</h2>
+<p>今やりたいことを、もう一度考えてみよう。</p>
+<div id="count" style="font-size:55px;color:#C7FF00;text-align:center">3</div>
+</section>
+
+<section id="session" class="panel hidden">
+<h2>自分で選んだ時間</h2>
+<div id="timer">05:00</div>
+<p id="sessionPurpose"></p>
+<button class="primary" id="finish">終了する</button>
+</section>
+
+<section id="done" class="panel hidden">
+<h2>おつかれさま！</h2>
+<p>自分の時間を意識して使えました。</p>
+<button class="primary" id="again">ホームに戻る</button>
+</section>
+
+<section class="panel">
+<h3>今日の記録</h3>
+<div id="records">まだ記録はありません。</div>
+</section>
+</main>
+
+<script>
+const $=id=>document.getElementById(id);
+let minutes=5,interval=null,remaining=0;
+
+document.querySelectorAll(".choice").forEach(button=>{
+ button.addEventListener("click",()=>{
+  minutes=Number(button.dataset.min);
+  document.querySelectorAll(".choice").forEach(b=>b.classList.remove("active"));
+  button.classList.add("active");
+ });
+});
+
+function show(id){
+ ["home","check","session","done"].forEach(s=>$(s).classList.add("hidden"));
+ $(id).classList.remove("hidden");
+}
+
+function updateTimer(){
+ $("timer").textContent=
+ String(Math.floor(remaining/60)).padStart(2,"0")+":"+
+ String(remaining%60).padStart(2,"0");
+}
+
+function saveRecord(){
+ const key="beforeScrollRecords";
+ const records=JSON.parse(localStorage.getItem(key)||"[]");
+ records.unshift({
+  date:new Date().toLocaleDateString("ja-JP"),
+  purpose:$("purpose").value,
+  minutes:minutes
+ });
+ localStorage.setItem(key,JSON.stringify(records.slice(0,50)));
+ renderRecords();
+}
+
+function renderRecords(){
+ const records=JSON.parse(localStorage.getItem("beforeScrollRecords")||"[]");
+ $("records").textContent=records.length
+  ?records.slice(0,5).map(r=>r.date+"・"+r.purpose+"・"+r.minutes+"分").join(" / ")
+  :"まだ記録はありません。";
+}
+
+$("start").onclick=()=>{
+ show("check");
+ let n=3;
+ $("count").textContent=n;
+ const countdown=setInterval(()=>{
+  n--;
+  $("count").textContent=n>0?n:"START!";
+  if(n<=0){
+   clearInterval(countdown);
+   show("session");
+   $("sessionPurpose").textContent="目的："+$("purpose").value;
+   remaining=minutes*60;
+   updateTimer();
+   interval=setInterval(()=>{
+    remaining--;
+    updateTimer();
+    if(remaining<=0)complete();
+   },1000);
+  }
+ },1000);
+};
+
+function complete(){
+ clearInterval(interval);
+ interval=null;
+ saveRecord();
+ show("done");
+}
+
+$("finish").onclick=complete;
+$("again").onclick=()=>show("home");
+renderRecords();
+</script>
+</body>
+</html>
